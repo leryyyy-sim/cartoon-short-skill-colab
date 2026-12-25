@@ -158,7 +158,9 @@ const Inner: React.FC<{ T: Tex }> = ({ T }) => { const { width, height, fps } = 
   cam.fov = C.fov; cam.aspect = width / height; cam.near = 0.08; cam.far = 6000; cam.position.copy(C.pos); cam.lookAt(C.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam.layers.enable(NOINK); w.sun.shadow.camera.layers.enable(NOINK); void SU;
   animate(w, cam, t, width > height); return null; };
 
-export const Scene: React.FC = () => { const { width, height } = useVideoConfig(); const [T, setT] = React.useState<Tex | null>(null); const [h] = React.useState(() => delayRender("textures", { timeoutInMilliseconds: 300000 }));
+// one handle per page: React may start a render, throw it away and start again, and each start would leave its own handle open
+let H: number | null = null; const hold = () => H ?? (H = delayRender("textures", { timeoutInMilliseconds: 60000, retries: 3 }));
+export const Scene: React.FC = () => { const { width, height } = useVideoConfig(); const [T, setT] = React.useState<Tex | null>(null); const [h] = React.useState(hold);
   React.useEffect(() => { loadTex().then((x) => { W.loadTexV(x); setT(x); continueRender(h); }).catch((e) => { console.error(String(e)); continueRender(h); }); }, [h]);
   return <AbsoluteFill style={{ background: "#e8d2b0" }}><Audio src={staticFile("voice_tight.wav")} />{T && <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, stencil: false }} camera={{ fov: 47, near: 0.08, far: 6000 }}><Inner T={T} /></ThreeCanvas>}</AbsoluteFill>; };
 
