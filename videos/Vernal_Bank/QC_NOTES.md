@@ -24,3 +24,9 @@ in view at 17.95 s (now enters from the edge as the camera pans).
 Known, left for the user to judge: about 14.0 s the camera flies over the shop's plain roof, which fills the lower
 part of the picture for a moment; fast flights at 8.2-8.8 s and 13.5-14.3 s.
 Voice wording not checked by ear.
+
+# Final (720x1280) and wide (1280x720), voice only
+Both: 702 frames, 23.400 s = voice, flash check and gate pass, loop seam within limit; looked through as frames 0.4 s apart.
+Wide: same camera path and timing; people walk instead of changing place outside the narrow frame, landed parcels stay.
+Render note: the first final runs hung on "textures" twice; one shared handle per page + retries in Scene.tsx, next run clean.
+No _mix.mp4: the sound library is not in this repo (CapCut list in SFX_LIST.md). Voice level is as recorded, -22.2 LUFS.
