@@ -122,7 +122,7 @@ const animate = (w: World, cam: THREE.PerspectiveCamera, t: number, wide: boolea
   w.bench.visible = t > 9.3 && t < 14.2;
   // ---- trains + wagon
   const d1 = 11.5 + (t - 9.25) * 8, d2 = 20.5 + (t - 9.85) * 6; w.t1.g.position.x = d1; w.t1.tick(d1, t, 9.5); w.t2.g.position.x = d2; w.t2.tick(d2 / 0.78, t, 7); w.t1.g.visible = w.t2.g.visible = t > 8 && t < 14.2;
-  const go = 17.8 - (t - 10.45) * 2.3, park = wide ? (go > 14.4 ? go : 14.4 - 0.3 * (1 - Math.exp(-(14.4 - go) / 0.3))) : go; w.wagon.g.visible = t > 8 && t < (wide ? 14.2 : 11.75); const wz = -50.6; w.wagon.g.position.set(park, -0.05, wz); w.wagon.roll((17.8 - park)); w.mules.forEach((m, i) => { m.g.visible = w.wagon.g.visible; m.g.position.set(park - 3.4, -0.05, wz + (i ? -0.5 : 0.5)); m.walk((17.8 - park) * 0.75 + i * 0.3, 1); });
+  const go = 17.8 - (t - 10.45) * 2.3, park = wide ? (go > 15.8 ? go : 15.8 - 0.3 * (1 - Math.exp(-(15.8 - go) / 0.3))) : go; w.wagon.g.visible = t > 8 && t < (wide ? 14.2 : 11.75); const wz = -50.6; w.wagon.g.position.set(park, -0.05, wz); w.wagon.roll((17.8 - park)); w.mules.forEach((m, i) => { m.g.visible = w.wagon.g.visible; m.g.position.set(park - 3.4, -0.05, wz + (i ? -0.5 : 0.5)); m.walk((17.8 - park) * 0.75 + i * 0.3, 1); });
   const jig = 0.03 * Math.sin(t * 13); act(w, cam, t, w.cast.drive, w.wagon.g.visible ? V(park - 1.88, 0.98 + jig, wz) : null, { mode: "sit", seat: 210, expr: "eager", noShadow: true, head: V(-0.8, 0, 0.75), rig: arms([-0.05, 0.3, 0.02, 0.62], [0.05, 0.3, -0.04, 0.62]), xk: "reins" });
   // ---- postman
   const P = w.cast.post;
