@@ -1,0 +1,10 @@
+duration 23.400 s
+voice 23.400 s
+loop seam: |last - first| = 17.76 levels vs normal frame step 14.78/12.96 (limit 26.7)
+motion at the end 14.78, at the start 12.96 (should be similar; ~0 at either end = an ease or a freeze)
+shimmer % per second: 0s:0.5 1s:0.5 2s:1.4 3s:0.9 4s:0.1 5s:1.8 6s:2.2 7s:2.6 8s:2.3 9s:1.5 10s:1.5 11s:1.4 12s:0.8 13s:1.2 14s:1.3 15s:0.0 16s:0.1 17s:4.9 18s:2.6 19s:1.6 20s:2.4 21s:1.9 22s:1.5
+shimmer mean 1.52 % (our approved finals measure about 2.0-2.4 %; above 2.5 % or any second above 5 % = look at the magenta sheets and fix the shimmering surfaces)
+
+AUTOMATIC CHECKS: all pass
+
+Next: look at EVERY sheet in sheets/ and every image in shimmer/ against QC_CHECKLIST.md, then run the independent reviewer.
