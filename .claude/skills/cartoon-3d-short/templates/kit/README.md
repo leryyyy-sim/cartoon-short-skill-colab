@@ -117,3 +117,8 @@ casino cast outfits, the felt-level swoop camera. One line per piece in `sets/ca
 CHRISTMAS ROBBER (2026-11-19): cast options `coat` (open winter coat over the top: collar, buttons, flap pockets, hood on the back),
 `scruff` (short scruffy grey-white beard + moustache along the jaw; use with Grandpa's `wavy` hair = the robber's approved v3 look,
 videos/Christmas_Robber/refs/ROBBER_LOOK.md). `hairStyle: "cloud"` + `beard` = the REJECTED Santa-like look (do not use for him).
+
+## Set: VERNAL BANK - 1916 POST OFFICE, MAIN STREET, BRICK FRONT THAT LAYS ITSELF, TWO STEAM TRAINS, WAGON (2026-12-25) - `sets/vernal_bank/`
+`paint.ts` + `world.ts` (call `loadTexV(T)` after `loadTex()`): `makePost` (post office with a real open window + door), `Crates` (instanced
+parcels), `makeScale` (`set(kg, glow)`), `makeBankV` (`set(k, signK)`: bricks fly from opened crates into the front), `makeTown`, `makeValley`,
+`makeTrain` (`tick(dist, t, speed)`), `makeWagon`, `makeCoins`. Full use: videos/Vernal_Bank/src/Scene.tsx.

@@ -7,4 +7,4 @@ export const chromiumOptions = { gl: "swangle" };
 // the kit lives outside this folder: resolve three / remotion from this video's node_modules
 export const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts"), publicDir: path.resolve("public"),
   webpackOverride: (c) => ({ ...c, resolve: { ...c.resolve, modules: [path.resolve("node_modules"), "node_modules"] } }) });
-export const pick = (inputProps = {}) => selectComposition({ serveUrl, id: "Vernal", browserExecutable, chromiumOptions, inputProps });
+export const pick = (inputProps = {}) => selectComposition({ serveUrl, id: process.env.COMP || "Vernal", browserExecutable, chromiumOptions, inputProps });
