@@ -17,7 +17,7 @@ END=al[-5][1]                    # "И всё это было правдой."
 TALK=2.85                        # second of clip 08 where he starts to speak
 b=[0,first('Семьдесят')-.45,first('Это')-.12,first('Солнце')-.12,first('По')-.12,first('Но')-.12,first('Так')-.12,END-1.45,total]
 X=.5; soft={0,6}                 # dissolves into the dream and out of it
-TRIM={'01':(0,4.9),'03a':(0,3.6),'06a':(0,4.25)}
+TRIM={'01':(0,5.04),'03a':(0,3.6),'06a':(0,4.25)}
 FPS=30
 jobs=[]
 for s in range(8):
@@ -27,11 +27,14 @@ for s in range(8):
 TRIM['08']=(TALK-(END-b[7]),5.04)
 def dur(p): return float(subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True).stdout)
 # "Небо потемнело": the light goes down at the end of scene 3
-DARK=",eq=eval=frame:brightness='-0.17*clip((t-3.2)/1.7,0,1)':saturation='1-0.45*clip((t-3.2)/1.7,0,1)'"
+DARK=",eq=eval=frame:gamma='1-0.36*clip((t-3.2)/1.7,0,1)':saturation='1-0.4*clip((t-3.2)/1.7,0,1)'"
+# scene 1 plays a little faster so that he is seen asleep; the picture closes in on his face before the dream
+RATE={'01':.93,'08':1}
+ZOOM=",scale=2160:3840,zoompan=z='1+0.72*pow(clip((on-108)/30,0,1),2)*(3-2*clip((on-108)/30,0,1))':x='(iw-iw/zoom)*0.05':y='(ih-ih/zoom)*0.3':d=1:s=1080x1920:fps=30"
 def part(q):
-  name,m=q; p=f'{C}/{name}.mp4'; i0,i1=TRIM.get(name,(0,dur(p))); L=i1-i0; r=1 if name=='08' else m/FPS/L
+  name,m=q; p=f'{C}/{name}.mp4'; i0,i1=TRIM.get(name,(0,dur(p))); L=i1-i0; r=RATE.get(name,m/FPS/L)
   mi=f'minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none' if os.environ.get('SMOOTH','1')=='1' else f'fps={FPS}'
-  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5{DARK if name=="03b" else ""},setsar=1,format=yuv420p'
+  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5{DARK if name=="03b" else ZOOM if name=="01" else ""},setsar=1,format=yuv420p'
   subprocess.run(['ffmpeg','-v','error','-y','-i',p,'-vf',vf,'-an','-frames:v',str(m),'-crf','13','-preset','fast',f'{T}/{name}.tmp.mp4'],check=True); os.replace(f'{T}/{name}.tmp.mp4',f'{T}/{name}.mp4')
   return f'{name} x{r:.2f}'
 parts=[]
@@ -91,5 +94,5 @@ for s in range(1,8):
   prev=f'[m{s}]'
 f=''.join(f'[{s}:v]settb=AVTB[c{s}];' for s in range(8))+re.sub(r'\[(\d):v\](?!settb)',r'[c\1]',f)
 f+=f'{prev}ass={T}/subs.ass:fontsdir=fonts[v]'
-subprocess.run(['ffmpeg','-v','error','-y']+sum([['-i',f'{T}/{s+1:02d}.mp4'] for s in range(8)],[])+['-i','audio/voice_cut.wav','-filter_complex',f,'-map','[v]','-map','8:a','-c:v','libx264','-crf','17','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t',str(total),'-movflags','+faststart',OUT],check=True)
+subprocess.run(['ffmpeg','-v','error','-y']+sum([['-i',f'{T}/{s+1:02d}.mp4'] for s in range(8)],[])+['-i','audio/voice_cut.wav','-filter_complex',f,'-map','[v]','-map','8:a','-c:v','libx264','-crf','19','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t',str(total),'-movflags','+faststart',OUT],check=True)
 print('scenes start',[round(x,2) for x in b]); print(OUT)
