@@ -6,38 +6,63 @@ from concurrent.futures import ThreadPoolExecutor
 C=os.environ.get('CLIPS','clips'); OUT=os.environ.get('OUT','final.mp4'); T=os.environ.get('TMP_DIR','parts'); os.makedirs(T,exist_ok=True)
 d=json.load(open('audio/words.json')); W=d['words']; total=d['total']
 script=open('voice_text.txt').read().split(); script=[w for w in script if w!='—']
-# the recogniser wrote "74" for two words; everything else is one to one
+# the recogniser writes numbers as digits ("74" = two words); everything else is one to one
 toks=[x for x in W if re.search(r'\w',x['w'])]; al=[]; i=0
 for x in toks:
-  if x['w']=='74': m=(x['a']+x['b'])/2; al+= [(script[i],x['a'],m),(script[i+1],m,x['b'])]; i+=2
-  else: al.append((script[i],x['a'],x['b'])); i+=1
+  k=2 if x['w']=='74' else 1; st=(x['b']-x['a'])/k
+  for j in range(k): al.append((script[i],round(x['a']+j*st,2),round(x['a']+(j+1)*st,2))); i+=1
 assert i==len(script),(i,len(script))
-at=lambda word,n=1:[a for w,a,_ in al if w.lower().startswith(word)][n-1]
-b=[0,at('семьдесят')-.25,[a for w,a,_ in al if w=='Это'][0]-.15,at('солнце')-.12,[a for w,a,_ in al if w=='По'][0]-.15 if False else [a for w,a,_ in al if w=='По'][0]-.15,[a for w,a,_ in al if w=='Но'][0]-.15,[a for w,a,_ in al if w=='Так'][0]-.15,al[-5][1]-1.0,total]
-X=.5; soft={0,6}  # dissolves into the dream and out of it
+first=lambda w,n=0:[a for q,a,_ in al if q==w][n]
+END=al[-5][1]                    # "И всё это было правдой."
+TALK=2.85                        # second of clip 08 where he starts to speak
+b=[0,first('Семьдесят')-.45,first('Это')-.12,first('Солнце')-.12,first('По')-.12,first('Но')-.12,first('Так')-.12,END-1.45,total]
+X=.5; soft={0,6}                 # dissolves into the dream and out of it
+TRIM={'01':(0,4.9),'06a':(0,4.25)}
+FPS=30
 jobs=[]
 for s in range(8):
   a,e=b[s],b[s+1]; n=f'{s+1:02d}'; L=e-a+(X if s in soft else 0)
-  fs=[f'{C}/{n}.mp4'] if s in(0,7) else [p for p in(f'{C}/{n}a.mp4',f'{C}/{n}b.mp4') if os.path.exists(p)]
-  assert fs and all(os.path.exists(p) for p in fs),f'no clip for scene {n}'
-  jobs.append((n,fs,round(L*30)))
+  fs=[n] if s in(0,7) else [n+'a',n+'b']
+  jobs.append((n,fs,round(L*FPS)))
+TRIM['08']=(TALK-(END-b[7]),5.04)
 def dur(p): return float(subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True).stdout)
-def scene(j):
-  n,fs,N=j; cmd=['ffmpeg','-v','error','-y']; f=''; left=N
-  for k,p in enumerate(fs):
-    cmd+=['-i',p]; m=round(left/(len(fs)-k)); left-=m; r=max(1,m/30/dur(p)); 
-    slow=f'setpts={r:.4f}*(PTS-STARTPTS),'+('minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,' if r>1.03 and os.environ.get('SMOOTH','1')=='1' else '')
-    f+=f'[{k}:v]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,{slow}fps=30,tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[v{k}];'
-    print(n,p,'slowed x%.2f'%r,flush=True)
-  f+=''.join(f'[v{k}]' for k in range(len(fs)))+f'concat=n={len(fs)}:v=1[v]'
-  subprocess.run(cmd+['-filter_complex',f,'-map','[v]','-crf','14','-preset','fast',f'{T}/{n}.mp4'],check=True)
-with ThreadPoolExecutor(4) as ex: list(ex.map(scene,jobs))
+def part(q):
+  name,m=q; p=f'{C}/{name}.mp4'; i0,i1=TRIM.get(name,(0,dur(p))); L=i1-i0; r=1 if name=='08' else m/FPS/L
+  mi=f'minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none' if os.environ.get('SMOOTH','1')=='1' else f'fps={FPS}'
+  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5,setsar=1,format=yuv420p'
+  subprocess.run(['ffmpeg','-v','error','-y','-i',p,'-vf',vf,'-an','-frames:v',str(m),'-crf','13','-preset','fast',f'{T}/{name}.tmp.mp4'],check=True); os.replace(f'{T}/{name}.tmp.mp4',f'{T}/{name}.mp4')
+  return f'{name} x{r:.2f}'
+parts=[]
+for n,fs,N in jobs:
+  left=N
+  for k,q in enumerate(fs):
+    if len(fs)==2 and k==0:
+      l=[TRIM.get(z,(0,5.04))[1]-TRIM.get(z,(0,5.04))[0] for z in fs]; m=round(N*l[0]/sum(l))
+    else: m=left
+    left-=m; parts.append((q,m))
+only=os.environ.get('ONLY'); todo=[q for q in parts if not only or q[0] in only.split(',')]
+if os.environ.get('PLAN'): print([(q,m,round(m/FPS,2)) for q,m in parts]); raise SystemExit
+# finished parts are kept; FORCE=1 makes them again
+todo=[q for q in todo if os.environ.get('FORCE') or not os.path.exists(f'{T}/{q[0]}.mp4')]
+with ThreadPoolExecutor(4) as ex: print(*ex.map(part,todo),flush=True)
+if only: raise SystemExit
+# join the clips of a scene
+for n,fs,N in jobs:
+  if fs!=[n]:
+    open(f'{T}/{n}.txt','w').write(''.join(f"file '{q}.mp4'\n" for q in fs))
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'{T}/{n}.txt','-c','copy',f'{T}/{n}.mp4'],check=True)
 # subtitles: up to three words, never across a pause or a sentence end
 G=[];g=[]
 for w,a,e in al:
   if g and (len(g)>=3 or len(' '.join(q[0] for q in g)+w)>19 or a-g[-1][2]>.25 or re.search(r'[.?!:,»]$',g[-1][0])): G.append(g); g=[]
   g.append((w,a,e))
 G.append(g)
+# no lonely one-word tail like "лет." after "половиной миллиона"
+k=1
+while k<len(G):
+  p,q=G[k-1],G[k]
+  if len(q)==1 and len(q[0][0])<=9 and not re.search(r'[.?!:,»]$',p[-1][0]) and len(p)>1 and len(p[-1][0]+q[0][0])<18: q.insert(0,p.pop())
+  k+=1
 ts=lambda t:f'{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}'
 ass='''[Script Info]
 ScriptType: v4.00+
@@ -53,12 +78,12 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 '''
 ass+=f'Dialogue: 1,{ts(0)},{ts(3.9)},T,,0,0,0,,{{\\fad(0,250)}}ПОЧТИ\\NКОНЕЦ СВЕТА\n'
 for k,g in enumerate(G):
-  e=min(g[-1][2]+.25,G[k+1][0][1] if k+1<len(G) else total)
+  e=min(g[-1][2]+.3,G[k+1][0][1] if k+1<len(G) else total)
   ass+=f"Dialogue: 0,{ts(g[0][1])},{ts(e)},S,,0,0,0,,{' '.join(q[0] for q in g)}\n"
 open(f'{T}/subs.ass','w').write(ass)
 off=[0];acc=0; f='';prev='[0:v]'
 for s in range(1,8):
-  acc+=jobs[s-1][2]/30
+  acc+=jobs[s-1][2]/FPS
   if s-1 in soft: acc-=X; f+=f'{prev}[{s}:v]xfade=transition=fade:duration={X}:offset={acc:.4f}[m{s}];'
   else: f+=f'{prev}[{s}:v]concat=n=2:v=1,fps=30,settb=AVTB[m{s}];'
   prev=f'[m{s}]'
