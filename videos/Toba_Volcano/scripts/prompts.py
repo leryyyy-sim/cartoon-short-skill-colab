@@ -1,5 +1,5 @@
 # Writes PROMPTS.md: one character sheet, 8 images, 14 clips.
-K="Kairat, the adult man from the reference image: about 40 years old, tanned weathered face, messy dark hair, light stubble, one small gold hoop earring, colourful patchwork scarf, worn open brown jacket, large wandering dark eyes, crooked smile"
+K="Kairat, the adult man from the reference image: about 40 years old, tanned weathered face, messy dark hair, light stubble, one big gold hoop earring, colourful patchwork scarf, crookedly buttoned caramel corduroy jacket, mustard shirt, olive trousers with one leg rolled up, big round eyes looking in different directions, wide crooked toothy grin"
 ST="Stylized 3D cartoon storybook world, big rounded head, soft rounded shapes, bold dark outline on the character, painterly textures, warm cinematic light, vertical 9:16, full bleed, empty calm area at the top, no text, no letters, no watermark"
 KS="Keep his face, hair, scarf, earring and clothes exactly as in the image. One continuous smooth camera move, no cuts, no morphing, no extra fingers, no new characters, no text."
 MINI="a palm-sized miniature volcano that smokes and glows"
