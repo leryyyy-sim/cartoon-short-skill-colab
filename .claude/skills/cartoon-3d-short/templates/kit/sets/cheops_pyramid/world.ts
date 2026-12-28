@@ -34,17 +34,21 @@ const makeGround = (T: Tex) => { const nr = 150, na = 200, P: number[] = [], U: 
 
 // ---------------- pyramids
 const COURSES = 38;
-const stepped = (T: Tex, B: number, H: number, cut: number) => { const g = new THREE.Group(), P: number[] = [], N: number[] = [], U: number[] = []; const h = H / COURSES;
+const stepped = (T: Tex, B: number, H: number, cut: number, uB?: { value: number }) => { const g = new THREE.Group(), P: number[] = [], N: number[] = [], U: number[] = []; const h = H / COURSES;
   const quad = (a: number[], b: number[], c: number[], d: number[], n: number[], u0: number, u1: number, v0: number, v1: number) => { P.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) N.push(...n); U.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); };
   for (let j = 0; j < COURSES * cut; j++) { const s = (B / 2) * (1 - j / COURSES) * (1 + 0.004 * (rnd(j * 7) - 0.5)), y0 = j * h, y1 = y0 + h, s2 = (B / 2) * (1 - (j + 1) / COURSES) * 0.94, o = rnd(j) , L = 2 * s / (h * 26), v0 = 1 - ((j % 4) + 1) / 4, v1 = v0 + 0.25;
     for (let k = 0; k < 4; k++) { const c = Math.round(Math.cos(k * Math.PI / 2)), q = Math.round(Math.sin(k * Math.PI / 2)); const R = (x: number, y: number, z: number) => [x * c + z * q, y, -x * q + z * c];
       quad(R(-s, y0, s), R(s, y0, s), R(s, y1, s), R(-s, y1, s), R(0, 0, 1), o, o + L, v0 + 0.004, v1 - 0.004); quad(R(-s, y1, s), R(s, y1, s), R(s2, y1, s2), R(-s2, y1, s2), [0, 1, 0], o, o + L, v0 + 0.15, v0 + 0.2); } }
   { const jn = Math.ceil(COURSES * cut), s = (B / 2) * (1 - jn / COURSES), y = jn * h; quad([-s * 1.1, y, s * 1.1], [s * 1.1, y, s * 1.1], [s * 1.1, y, -s * 1.1], [-s * 1.1, y, -s * 1.1], [0, 1, 0], 0, 0.2, 0.3, 0.4); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.add(mesh(geo, std({ map: T.core, roughness: 1 }), false)); return g; };
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); const mt = std({ map: T.core, roughness: 1 });
+  // a pyramid under construction: courses above uB are not there yet, the top edge is ragged by whole blocks
+  if (uB) mt.onBeforeCompile = (s) => { s.uniforms.uB = uB; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vL;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vL; uniform float uB;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+    { float row = floor(vL.y / ${h.toFixed(4)} - 0.01); bool zf = abs(vL.z) > abs(vL.x); float cell = floor((zf ? vL.x : vL.z + 1000.0) / ${(h * 2).toFixed(3)}); float r = fract(sin(dot(vec2(cell, row), vec2(127.1, 311.7))) * 43758.5453); if (uB < 0.999 && row + 1.6 * r > uB * ${COURSES}.0) discard; }`); };
+  g.add(mesh(geo, mt, false)); return g; };
 /** smooth four-sided pyramid with planar uvs per face; origin = centre of the base */
 export const smoothPyr = (B: number, H: number, uv: number) => { const P: number[] = [], U: number[] = [], b = B / 2; for (let k = 0; k < 4; k++) { const c = Math.round(Math.cos(k * Math.PI / 2)), q = Math.round(Math.sin(k * Math.PI / 2)); const R = (x: number, y: number, z: number) => [x * c + z * q, y, -x * q + z * c]; P.push(...R(-b, 0, b), ...R(b, 0, b), ...R(0, H, 0)); U.push(0, 0, uv, 0, uv / 2, uv * 0.8); }
   P.push(-b, 0, -b, b, 0, b, -b, 0, b, -b, 0, -b, b, 0, -b, b, 0, b); U.push(0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; };
-const makeGreat = (T: Tex) => { const g = new THREE.Group(); g.position.set(GP.x, -3, GP.z); g.rotation.y = GP.ry; g.add(stepped(T, GP.B, GP.H, 0.93));
+const makeGreat = (T: Tex) => { const g = new THREE.Group(); g.position.set(GP.x, -3, GP.z); g.rotation.y = GP.ry; const uB = { value: 1 }; g.add(stepped(T, GP.B, GP.H, 0.93, uB));
   const U = { uK: { value: 0 }, uS: { value: 0 } }; const m = std({ map: T.lime, color: "#f1f5ff", roughness: 0.7, emissive: "#ffe6b8", emissiveIntensity: 0.05 });
   // the white casing arrives as a wave from the left (the same breeze) and later leaves block by block from the top
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vL;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position;");
@@ -54,7 +58,7 @@ const makeGreat = (T: Tex) => { const g = new THREE.Group(); g.position.set(GP.x
           float wx = (vL.x * ${Math.cos(GP.ry).toFixed(4)} + vL.z * ${Math.sin(GP.ry).toFixed(4)}) / 320.0 + 0.5; if (0.8 * wx + 0.2 * r > uK * 1.02) discard; if (0.82 * (1.0 - yy) + 0.18 * r < uS * 1.02) discard; }`); };
   const cas = mesh(smoothPyr(GP.B * 1.035, GP.H * 1.035, 5), m, false); g.add(cas);
   const gl = glow("#ffdf98", 110, 0); gl.position.y = GP.H * 1.03; g.add(gl);
-  return { g, cas, set: (k: number, s: number, shine: number) => { U.uK.value = k; U.uS.value = s; cas.visible = k > 0 && s < 1; m.emissiveIntensity = 0.03 + 0.13 * shine; gl.material.opacity = 0.16 * shine; gl.scale.setScalar(44 + 14 * shine); } }; };
+  return { g, cas, uB, set: (k: number, s: number, shine: number) => { U.uK.value = k; U.uS.value = s; cas.visible = k > 0 && s < 1; m.emissiveIntensity = 0.03 + 0.13 * shine; gl.material.opacity = 0.16 * shine; gl.scale.setScalar(44 + 14 * shine); } }; };
 
 // ---------------- old Cairo: cream houses, domes and a minaret; each grows out of the ground as the white blocks land
 type H = [number, number, number, number, number, number]; // x z w h kind t
