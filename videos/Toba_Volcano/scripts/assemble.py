@@ -17,7 +17,7 @@ END=al[-5][1]                    # "И всё это было правдой."
 TALK=2.85                        # second of clip 08 where he starts to speak
 b=[0,first('Семьдесят')-.45,first('Это')-.12,first('Солнце')-.12,first('По')-.12,first('Но')-.12,first('Так')-.12,END-1.45,total]
 X=.5; soft={0,6}                 # dissolves into the dream and out of it
-TRIM={'01':(0,4.9),'06a':(0,4.25)}
+TRIM={'01':(0,4.9),'03a':(0,3.6),'06a':(0,4.25)}
 FPS=30
 jobs=[]
 for s in range(8):
@@ -26,10 +26,12 @@ for s in range(8):
   jobs.append((n,fs,round(L*FPS)))
 TRIM['08']=(TALK-(END-b[7]),5.04)
 def dur(p): return float(subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True).stdout)
+# "Небо потемнело": the light goes down at the end of scene 3
+DARK=",eq=eval=frame:brightness='-0.17*clip((t-3.2)/1.7,0,1)':saturation='1-0.45*clip((t-3.2)/1.7,0,1)'"
 def part(q):
   name,m=q; p=f'{C}/{name}.mp4'; i0,i1=TRIM.get(name,(0,dur(p))); L=i1-i0; r=1 if name=='08' else m/FPS/L
   mi=f'minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none' if os.environ.get('SMOOTH','1')=='1' else f'fps={FPS}'
-  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5,setsar=1,format=yuv420p'
+  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5{DARK if name=="03b" else ""},setsar=1,format=yuv420p'
   subprocess.run(['ffmpeg','-v','error','-y','-i',p,'-vf',vf,'-an','-frames:v',str(m),'-crf','13','-preset','fast',f'{T}/{name}.tmp.mp4'],check=True); os.replace(f'{T}/{name}.tmp.mp4',f'{T}/{name}.mp4')
   return f'{name} x{r:.2f}'
 parts=[]
@@ -71,8 +73,8 @@ PlayResY: 1920
 WrapStyle: 2
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
-Style: S,TobaDisplay,96,&H00DCF3FF,&H0,&H0030171B,&H0,0,0,0,0,100,100,0,0,1,7,0,2,60,60,470,1
-Style: T,TobaDisplay,150,&H0084D5FF,&H0,&H0030171B,&H0,0,0,0,0,100,100,0,0,1,9,0,8,50,50,250,1
+Style: S,TobaDisplay,96,&H00DCF3FF,&H0,&H0030171B,&H0,0,0,0,0,100,100,0,0,1,7,0,2,60,60,360,1
+Style: T,TobaDisplay,122,&H0084D5FF,&H0,&H0030171B,&H0,0,0,0,0,100,100,0,0,1,9,0,8,50,50,95,1
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 '''
