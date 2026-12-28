@@ -1,0 +1,7 @@
+stills/
+sfx.wav
+mix.wav
+*.render.json
+*draft*.mp4
+.oneshot*/
+mix0.wav

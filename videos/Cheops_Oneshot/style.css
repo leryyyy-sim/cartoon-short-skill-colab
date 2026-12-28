@@ -1,0 +1,7 @@
+:root{--ink:#1B1730;--cream:#FFF3DC}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#F6C98B}
+#stage{position:absolute;inset:0;overflow:hidden;background:#F6C98B}
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#dust{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
+svg{position:absolute;overflow:visible;display:block}
+.t{position:absolute;font:800 150px/1 'Unbounded',sans-serif;white-space:nowrap;text-align:center;width:max-content;color:var(--ink);letter-spacing:-.02em}
