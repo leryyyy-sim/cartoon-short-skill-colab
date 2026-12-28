@@ -72,7 +72,7 @@ every('sun', t => {
 F.count('#t2', t45 - .12, W(3, 'лет') - t45 + .12, 0, 4500, { ease: 'power2.inOut' });
 F.tl.to('#t1', { top: 568, fontSize: 112, duration: .45, ease: 'power3.inOut' }, W(3, 'четыре') - .42); F.scramble('#t1', W(3, 'четыре') - .3, .32, 'ЛЕТ НАЗАД', { from: 'ЕЁ ЦВЕТ' });
 F.tl.to('#t1', { y: -720, duration: .42, ease: 'power3.in' }, W(3, 'Хеопса') - .32);
-F.scramble('#t2', tWhite - .3, .36, 'БЕЛАЯ', { from: '4 500' }); F.tl.to('#t2', { top: 420, fontSize: 196, duration: .26, ease: 'power2.inOut' }, tWhite - .54); F.tl.to('#t2', { color: C.cream, duration: .15 }, tWhite - .2); F.punch('#t2', tWhite, { scale: .25 });
+F.scramble('#t2', tWhite - .3, .36, 'БЕЛАЯ', { from: '4 500' }); F.tl.to('#t2', { top: 420, fontSize: 196, duration: .26, ease: 'power2.inOut' }, tWhite - .54); F.tl.to('#t2', { color: C.cream, duration: .15 }, tWhite - .2); F.punch('#t2', tWhite, { scale: 1.12 });
 bg(tWhite - .6, '#1E86A8', 1.0);
 gsap.set('#groundA', { filter: 'saturate(1) brightness(1)' }); F.tl.to('#groundA', { filter: 'saturate(.8) brightness(1.06)', duration: .8 }, tWhite - .4);
 
@@ -180,7 +180,7 @@ F.life('#t6', { from: tCairo - .05, to: tBack + 1 }); F.pop('#t6', tCairo - .05,
 // ── phrase 6: the dark door, and in ────────────────────────────────────
 art('door', 470, GA - 170, 190, 172, `<polygon points="95,0 190,172 0,172" fill="${C.dark}"/>`);
 gsap.set('#door', { scale: 0, transformOrigin: '50% 100%' }); F.life('#door', { from: tSecret - .1, to: tIn }); F.tl.to('#door', { scale: 1, duration: .42, ease: 'back.out(1.8)' }, tSecret - .08);
-word('t7', 'СЕКРЕТ', A.x, 440, 164, C.cream); F.life('#t7', { from: tSecret - .05, to: tIn }); F.punch('#t7', tSecret - .05, { scale: .5 });
+word('t7', 'СЕКРЕТ', A.x, 440, 164, C.cream); F.life('#t7', { from: tSecret - .05, to: tIn }); F.punch('#t7', tSecret - .05, { scale: 1.12 });
 F.life('#groundA', { from: 0, to: tIn });
 bg(tBack, '#2C5C86', .8); F.tl.set(BG, { backgroundColor: C.dark }, tIn);
 
@@ -289,7 +289,7 @@ F.life('#groundF', { from: tEnd - .1 }); gsap.set('#groundF', { y: 2600 }); F.tl
 art('sunF', G.x + (SUN.rx * Math.cos(SUN.a) - 105) / zE, GE + (SUN.ry * Math.sin(SUN.a) - 105) / zE, 210 / zE, 210 / zE, `<circle cx="${105 / zE}" cy="${105 / zE}" r="${105 / zE}" fill="${C.sun}"/>`); W0.insertBefore(document.getElementById('sunF'), document.getElementById('hero'));
 F.life('#sunF', { from: tEnd + .2 }); F.pop('#sunF', tEnd + .2, { from: 0, y: 0, dur: .5 });
 word('t14', 'ВОТ ЭТО', G.x, GE - (GA - 360) / zE, 160 / zE, C.ink);
-F.life('#t14', { from: tThis }); F.punch('#t14', tThis, { scale: .3 }); F.wobble('#hero', W(15, 'это'), { rot: 1.5, amp: .07, f: 2.4 });
+F.life('#t14', { from: tThis }); F.punch('#t14', tThis, { scale: 1.12 }); F.wobble('#hero', W(15, 'это'), { rot: 1.5, amp: .07, f: 2.4 });
 
 // ── camera ─────────────────────────────────────────────────────────────
 const HOME = { x: 540, y: 960, zoom: 1 }, ONE = quad(G, 0, 5 / 9, 6 / 9, 13 / ROWS, 14 / ROWS), oneX = (ONE[0][0] + ONE[2][0]) / 2, oneY = (ONE[0][1] + ONE[2][1]) / 2;
