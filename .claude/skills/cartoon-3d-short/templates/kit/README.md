@@ -117,3 +117,7 @@ casino cast outfits, the felt-level swoop camera. One line per piece in `sets/ca
 CHRISTMAS ROBBER (2026-11-19): cast options `coat` (open winter coat over the top: collar, buttons, flap pockets, hood on the back),
 `scruff` (short scruffy grey-white beard + moustache along the jaw; use with Grandpa's `wavy` hair = the robber's approved v3 look,
 videos/Christmas_Robber/refs/ROBBER_LOOK.md). `hairStyle: "cloud"` + `beard` = the REJECTED Santa-like look (do not use for him).
+
+## Set: CHEOPS PYRAMID (2026-12-28) - `sets/cheops_pyramid/`
+Sunny Giza dunes, Great Pyramid (sandy / white casing / stripped), growing medieval Cairo, palms, mini pyramid whose sand blows off.
+Hero LITTLE TRAVELLER: `hatOnHair.kind: "explorer"`, outfit options `bigEyes`, `freckles`, `knitScarf`, faces `blow`, `puff`, `curious`.

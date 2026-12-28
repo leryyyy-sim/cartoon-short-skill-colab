@@ -48,7 +48,10 @@ export type Outfit = {
   /** a uniform cap (this colour) worn ON TOP of the cast's own hair: fringe, sides and back hair stay visible */
   capOnHair?: string;
   /** a civilian hat worn ON TOP of the cast's own hair (hair stays visible under it): 1920s fedora or cloche */
-  hatOnHair?: { kind: "fedora" | "cloche" | "hardhat" | "baseball" | "beanie" | "cowboy" | "visor"; col: string; band?: string };
+  hatOnHair?: { kind: "fedora" | "cloche" | "hardhat" | "baseball" | "beanie" | "cowboy" | "visor" | "explorer"; col: string; band?: string };
+  /** Little Explorer (Cheops Pyramid 2026-12-28): BIG round eyes with this iris colour (gaze = look + lookY), freckles + rosy cheeks,
+   *  a chunky braided-knit scarf (two rolls + one swinging tail) */
+  bigEyes?: string; freckles?: string; knitScarf?: string;
   /** Bank That Got Richer (2026-11-17): a cowboy's NECKERCHIEF / bandana (this colour) tied round the neck, point down the chest */
   bandana?: string;
   /** Bank That Got Richer (2026-11-17): a five-point lawman's STAR badge (this colour) pinned on the chest */
@@ -453,9 +456,9 @@ const DEF_LIGHT = rad(-120);
 
 // ---------------- faces ----------------
 export type Expr = "neutral" | "stern" | "grin" | "laugh" | "whistle" | "nervous" | "shock" | "relief" | "relief_open" | "dazed"
-  | "pained" | "smile" | "smile_closed" | "lick" | "worried" | "puzzled" | "awe" | "sly" | "angry" | "happy" | "grit" | "yawn" | "firm" | "alarm" | "gross" | "strain" | "startled" | "focus" | "eager";
+  | "pained" | "smile" | "smile_closed" | "lick" | "worried" | "puzzled" | "awe" | "sly" | "angry" | "happy" | "grit" | "yawn" | "firm" | "alarm" | "gross" | "strain" | "startled" | "focus" | "eager" | "blow" | "puff" | "curious";
 type EyeK = "dot" | "small" | "lid" | "slit" | "happy" | "dash" | "squeeze" | "shock" | "shockHalf" | "spiral";
-type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "OBig" | "wave" | "teeth" | "lick" | "open" | "openBig";
+type MouthK = "dash" | "frown" | "smirk" | "smile" | "smileWide" | "grin" | "laugh" | "o" | "O" | "OBig" | "wave" | "teeth" | "lick" | "open" | "openBig" | "pucker";
 /** eyes [back, front], brows [inner, outer] offsets in u (+ = down), mouth kind; arc = curved brows */
 type FaceDef = { eye: [EyeK, EyeK]; brow: [number, number]; mouth: MouthK; arc?: boolean };
 const FACE: Record<Expr, FaceDef> = {
@@ -487,6 +490,9 @@ const FACE: Record<Expr, FaceDef> = {
   eager: { eye: ["dot", "dot"], brow: [6, -3], mouth: "smirk" },       // Teleport Heist: excited-nervous, focused eyes, brows down, tight grin (mouth closed)
   focus: { eye: ["squeeze", "squeeze"], brow: [6, -2], mouth: "dash" },     // Teleport Heist: eyes squeezed shut in concentration, mouth closed      // Bank That Got Richer (user 11-17 09:17): shock acted with eyes + brows, MOUTH CLOSED
   strain: { eye: ["shock", "shock"], brow: [2, -5], mouth: "frown" },   // Lighthouse: hauling hard, wide-eyed, mouth set (never open)
+  blow: { eye: ["lid", "lid"], brow: [-2, 0], mouth: "pucker" },          // blowing softly: lips rounded, eyes half closed
+  puff: { eye: ["dot", "dot"], brow: [-4, -3], mouth: "dash", arc: true },   // a deep breath held: round cheeks, mouth shut
+  curious: { eye: ["dot", "dot"], brow: [-8, 1], mouth: "smirk" },          // one brow up, a small knowing smile
   gross: { eye: ["squeeze", "squeeze"], brow: [5, 1], mouth: "lick" },     // Grid Down: grossed out, eyes scrunched, tongue slightly out             // stern but clear: open dot eyes, flat lowered brows, flat mouth          // a sleepy yawn: eyes shut, mouth wide open (Alcatraz Ch1 night patrol)
 };
 /** the recurring cast's own expression sets (approved sheet v2); anything not listed falls back to FACE */
@@ -516,8 +522,27 @@ const faceDef = (expr: Expr, face?: "friendly" | "smug"): FaceDef => (face && CA
 const halfLid = (k: EyeK): EyeK => (k === "dot" || k === "small" ? "lid" : k === "lid" ? "slit" : k === "shock" ? "shockHalf" : k);
 const eyeKind = (k: EyeK, lid: number): EyeK =>
   lid >= 1 && k !== "happy" && k !== "squeeze" && k !== "spiral" ? "dash" : lid > 0 ? halfLid(k) : k;
+const kind0 = (k: EyeK) => k === "happy" || k === "squeeze" || k === "spiral";
 const lidOf = (b: boolean | number | undefined) => (b === true ? 1 : Number(b) || 0);
 
+/** Little Explorer: a BIG round eye. White ball, coloured iris that follows the gaze, two highlights, a bold upper lid; open 0..1 closes it. */
+const bigEye = (p: Pen, x: number, ey: number, u: number, side: number, look: number, col: string, skin: string, open: number, wide: number) => {
+  const rx = 11.6 * u * wide, ry = 13.2 * u * wide;
+  if (open < 0.12) { p.arc(x, ey - 1 * u, rx, 6 * u, 20, 160, 3.8 * u); p.stroke([[x + side * rx * 0.94, ey + u], [x + side * (rx + 3.4 * u), ey - u]], 2.6 * u); return; }
+  const ball = ellPts(x, ey, rx, ry), ix = x + look * 4 * u - side * 0.8 * u, iy = ey + LOOKY * 4.2 * u, r = 7.7 * u;
+  const top = ey - ry + 2 * ry * (1 - open);
+  p.poly(ball, WHITE, 0);
+  p.clip(ball, () => {
+    p.ell(x, ey - ry * 0.85, rx * 1.1, ry * 0.5, "rgba(120,100,110,0.22)", 0);
+    p.ell(ix, iy, r, r * 1.08, shade(col, 0.5), 0); p.ell(ix, iy + 0.5 * u, r * 0.84, r * 0.9, col, 0);
+    p.ell(ix, iy + 3.2 * u, r * 0.58, r * 0.42, mix(col, "#ffd9a0", 0.4), 0); p.ell(ix, iy, r * 0.5, r * 0.55, INK, 0);
+    p.dot(ix - 2.6 * u, iy - 3 * u, 2.5 * u, "#ffffff"); p.dot(ix + 2.7 * u, iy + 2.8 * u, 1.2 * u, "rgba(255,255,255,0.85)");
+    if (open < 0.99) p.poly([[x - rx * 1.3, ey - ry * 1.3], [x + rx * 1.3, ey - ry * 1.3], [x + rx * 1.3, top], [x, top + 1.6 * u], [x - rx * 1.3, top]], skin, 0);
+  });
+  p.poly(ball, null, 2.4 * u);
+  if (open < 0.99) { const k = Math.sqrt(Math.max(0, 1 - ((top - ey) / ry) ** 2)) * rx; p.stroke([[x - k, top], [x, top + 1.6 * u], [x + k, top]], 3.6 * u); }
+  else p.arc(x, ey, rx, ry, 198, 342, 4.2 * u);
+};
 const eye = (p: Pen, kind: EyeK, x: number, ey: number, u: number, side: number, look: number, skin: string, thinLid = false) => {
   const dn = look >= 9 ? 1 : 0; if (dn) { look -= 10; ey += 4.5 * u; }   // look >= 9: eyes looking DOWN (look - 10 sideways)
   const lx = x + look * 3 * u, lw = 3.8 * u;
@@ -561,6 +586,7 @@ const mouth = (p: Pen, kind: MouthK, mx: number, my: number, u: number, k = 1) =
     case "smileWide": p.arc(mx, my - 4 * u, 11 * u * k, 6 * u, 15, 165, mw); break;
     case "grin": dmouth(p, mx, my - u, 12 * u * k, 8 * u, u); break;
     case "laugh": dmouth(p, mx, my, 16 * u * k, 11 * u, u, true); break;
+    case "pucker": p.ell(mx, my - u, 3.4 * u, 3.8 * u, MOUTH, 2.6 * u); for (const s of [-1, 1]) p.arc(mx + s * 4 * u, my - u, 4.5 * u, 5 * u, s > 0 ? -35 : 145, s > 0 ? 35 : 215, 1.7 * u, "rgba(150,78,48,0.8)"); break;
     case "o": p.ell(mx + 4 * u, my, 3.5 * u, 4 * u, MOUTH, 2.8 * u); break;
     case "O": p.ell(mx, my + 2 * u, 9 * u * k, 11 * u, MOUTH, 2.6 * u); p.clip([[mx - 12 * u, my + 6 * u], [mx + 12 * u, my + 6 * u], [mx + 12 * u, my + 14 * u], [mx - 12 * u, my + 14 * u]], () => p.ell(mx, my + 10 * u, 6 * u * k, 4.5 * u, TONGUE, 0)); p.ell(mx, my + 2 * u, 9 * u * k, 11 * u, null, 2.6 * u); break;
     case "wave": { const s: P2[] = []; for (let i = 0; i <= 12; i++) s.push([mx - 9 * u * k + i * 1.5 * u * k, my + 1.5 * u * Math.sin(i * 1.3)]); p.stroke(s, 3 * u); break; }
@@ -689,7 +715,21 @@ const faceFront = (p: Pen, cx: number, cy: number, W: number, expr: Expr, facing
     p.poly(m, MASK, 2.2 * u);
     for (const side of [-1, 1]) p.ell(fx + side * ex, ey, 7.2 * u, 6.2 * u, skin, 0);
   }
-  for (const side of [-1, 1]) {
+  if (BIGEYE && face) {
+    const exB = 16.4 * u, eyB = ey - 0.5 * u, puff = expr === "puff";
+    for (const side of [-1, 1]) {
+      const x = fx + side * exB, cxk = fx + side * 25 * u, cyk = cy + 23.5 * u;
+      p.ell(cxk, cyk, (puff ? 11 : 8.5) * u, (puff ? 8 : 5.6) * u, "rgba(236,104,84,0.26)", 0); if (puff) p.arc(cxk + side * u, cyk, 9.5 * u, 8 * u, side > 0 ? -55 : 125, side > 0 ? 65 : 235, 2.2 * u, "rgba(150,78,48,0.75)");
+      if (FRECK) for (const [a, b, k] of [[-6, -2.6, 1.25], [-1.5, 1.6, 1.4], [3, -3.2, 1.15], [6, 1.4, 1.2], [-3.5, 4.6, 1]]) p.dot(cxk + side * a * u, cyk + b * u, k * u, FRECK);
+      const kd = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
+      if (kind0(kd)) { eye(p, kd, x, eyB, 1.25 * u, side, look, skin); }
+      else bigEye(p, x, eyB, u, side, look, BIGEYE, skin, kd === "dash" ? 0 : kd === "slit" ? 0.35 : kd === "lid" || kd === "shockHalf" ? 0.6 : 1, kd === "shock" ? 1.08 : 1);
+      const [dI, dO] = F.brow, by = eyB - (kd === "shock" ? 19.5 : 18.5) * u;
+      if (F.arc || kd === "shock") p.arc(x, by + dI * 0.7 * u + 3 * u, 8.5 * u, 3.8 * u, 200, 340, 4.6 * u, "#3a2114");
+      else taper(p, [x - side * 6.5 * u, by + dI * 0.7 * u], [x + side * 9.5 * u, by + dO * 0.7 * u], 5 * u, 3 * u, "#3a2114");
+    }
+    if (FRECK) for (const [a, b] of [[-4, 17], [0.5, 19], [4.5, 16.6]]) p.dot(fx + a * u, cy + b * u, 1.1 * u, FRECK);
+  } else for (const side of [-1, 1]) {
     const x = fx + side * ex;
     const kind = eyeKind(F.eye[(facing ? side === facing : side > 0) ? 1 : 0], lid);
     eye(p, kind, x, ey, face && kind !== "shock" && kind !== "shockHalf" ? 1.18 * u : u, side, look, skin, face === "smug");   // cast: the sheet's bigger eyes
@@ -836,6 +876,8 @@ let SOFT = 0;
 const TIE_COL = "#a27cc8";
 let TIE_NOW = TIE_COL;
 let GIRLF = false;
+/** Little Explorer: big iris eyes, freckles, vertical gaze */
+let BIGEYE: string | null = null, FRECK: string | null = null, LOOKY = 0;
 /** NEW GRANDPA (sheet 2026-11-16): grey eyebrows with a black outline */
 let BROWG: string | null = null;
 /** Christmas Robber: full beard colour (null = none) */
@@ -882,7 +924,7 @@ const guardCap = (p: Pen, col: string, cx: number, hc: number, H: Blob, light: n
   p.poly(body, null, ow);
   if (!back) { p.ell(cx + sx * 1.6, yb + 2 * u, 0.34 * W, 0.045 * HH, "#141518", 2.4 * u, 0, 180, 0); p.ell(cx + sx, yb - 0.1 * HH, 5.5 * u, 5 * u, "#e8c45a", 1.8 * u); }
 };
-const civHat = (p: Pen, h: { kind: "fedora" | "cloche" | "hardhat" | "baseball" | "beanie" | "cowboy" | "visor"; col: string; band?: string }, cx: number, hc: number, H: Blob, light: number, ow: number, facing: number) => {
+const civHat = (p: Pen, h: { kind: "fedora" | "cloche" | "hardhat" | "baseball" | "beanie" | "cowboy" | "visor" | "explorer"; col: string; band?: string }, cx: number, hc: number, H: Blob, light: number, ow: number, facing: number) => {
   const W = 2 * H.a, HH = 2 * H.b, u = W / 100, crown = hc - H.b, sx = 3 * u * facing, col = h.col, band = h.band ?? "#2a2228";
   if (h.kind === "beanie") {   // Bank Vault robber: a knitted beanie sitting ON the traced hair (fringe tips show under the cuff)
     const yb = crown + 0.2 * HH, wb = 0.49 * W, ht = 0.3 * HH, n = 18, body: P2[] = [];
@@ -894,6 +936,21 @@ const civHat = (p: Pen, h: { kind: "fedora" | "cloche" | "hardhat" | "baseball" 
     p.shadedFill(cuff, shade(col, 1.12), mul(col, SH_FELT), light, wb, 0.4);
     p.clip(cuff, () => { for (let i = -12; i <= 12; i++) p.stroke([[cx + sx + i * 4 * u, yb + 0.02 * HH], [cx + sx + i * 4 * u, yb - 0.075 * HH]], 1.2 * u, shade(col, 0.7)); });
     p.poly(cuff, null, ow);
+    return;
+  }
+  if (h.kind === "explorer") {   // Little Explorer: a clay-soft sun helmet ON the hair: round seamed dome, button, ribbon, wide drooping brim
+    const yb = crown + 0.17 * HH, wb = 0.5 * W, ht = 0.4 * HH, n = 22, body: P2[] = [];
+    for (let i = 0; i <= n; i++) { const t = Math.PI * i / n; body.push([cx + sx - Math.cos(t) * wb, yb - Math.pow(Math.sin(t), 0.82) * ht]); }
+    const top: P2[] = [], bot: P2[] = [], bw = 0.68 * W;   // brim: thick in the middle, drooping, rounded tips
+    for (let i = 0; i <= n; i++) { const t = -Math.PI / 2 + Math.PI * i / n, k = Math.sin(t), x = cx + sx * 1.5 + k * bw, mid = yb + 0.012 * HH + 0.125 * HH * k * k, th = 0.058 * HH * Math.pow(Math.max(0, Math.cos(t)), 0.55); top.push([x, mid - th]); bot.push([x, mid + th]); }
+    p.ell(cx + sx, yb - ht - 0.5 * u, 6.5 * u, 4.2 * u, shade(col, 0.86), ow * 0.8);
+    p.shadedFill(body, col, mul(col, SH_FELT), light, wb, 0.4); soft3d(p, body, light, wb, true);
+    p.clip(body, () => { for (const k of [-1, 1]) p.stroke(curve([cx + sx, yb - ht], [cx + sx + k * 0.3 * W, yb - ht * 0.75], [cx + sx + k * 0.3 * W, yb], 12), 1.7 * u, shade(col, 0.66)); p.stroke([[cx + sx, yb - ht], [cx + sx * 1.6, yb]], 1.7 * u, shade(col, 0.66));
+      for (const k of [-1, 1]) { p.ell(cx + sx + k * 0.38 * W, yb - ht * 0.52, 2.6 * u, 2.8 * u, shade(col, 0.5), 0); }
+      p.band([[cx + sx - wb * 1.1, yb - 0.075 * HH], [cx + sx + wb * 1.1, yb - 0.075 * HH]], band, 0.075 * HH, 0.9 * u); });
+    p.poly(body, null, ow);
+    const brim = [...top, ...bot.reverse()]; p.shadedFill(brim, shade(col, 0.94), mul(col, SH_FELT), light, bw, 0.4); p.poly(brim, null, ow);
+    p.clip(brim, () => p.stroke(top.map(([x, y]) => [x, y + 4.6 * u] as P2), 1.4 * u, shade(col, 0.72)));
     return;
   }
   if (h.kind === "cowboy") {   // Old West cowboy hat ON the hair (Bank That Got Richer): wide brim curling up at both sides, creased crown, band
@@ -1498,6 +1555,8 @@ export type FrontOpts = {
   talk?: number;
   /** soft 3D shading strength 0..1 (recurring cast): shadow side away from `light`, head highlight, faint rim */
   soft?: number;
+  /** big eyes only: vertical gaze -1 (up) .. 1 (down) */
+  lookY?: number;
 };
 export type Rig = { hc: number; crown: number; chin: number; torsoBot: number; W: number; HH: number; u: number; shL: P2; shR: P2; tcx: number; Ta: number; hipY: number; handL?: P2; handR?: P2; ha?: number };
 export type ArmSpec = { l?: [P2, P2]; r?: [P2, P2]; lf?: boolean; rf?: boolean };
@@ -1509,7 +1568,7 @@ const footStroke = (p: Pen, a: P2, b: P2, w: number, col: string) => {
 
 export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts): void => {
   SOFT = clamp(opts.soft ?? 0, 0, 1);   // soft 3D shading (opt-in)
-  LADY = !!o.lady; PAINTED = !!o.painted; BLUSH = o.blush !== false; BACKV = !!opts.back; GLASSES = o.glasses; MASK = o.mask; TIE_NOW = o.hairTie ?? TIE_COL; GIRLF = o.hairStyle === "girl"; BROWG = o.hairStyle === "wavy" ? (o.hair ?? "#cfcbc5") : o.hairStyle === "cloud" ? "#f7f5f0" : null; BEARD = o.beard ?? null; SCRUFF = o.scruff ?? null;
+  LADY = !!o.lady; PAINTED = !!o.painted; BLUSH = o.blush !== false; BACKV = !!opts.back; GLASSES = o.glasses; MASK = o.mask; TIE_NOW = o.hairTie ?? TIE_COL; GIRLF = o.hairStyle === "girl"; BIGEYE = o.bigEyes ?? null; FRECK = o.freckles ?? null; LOOKY = clamp(opts.lookY ?? 0, -1, 1); BROWG = o.hairStyle === "wavy" ? (o.hair ?? "#cfcbc5") : o.hairStyle === "cloud" ? "#f7f5f0" : null; BEARD = o.beard ?? null; SCRUFF = o.scruff ?? null;
   if (opts.run !== undefined) return bodyRun(p, o, opts);
   const { phase = 0, expr = "neutral", mode = "march", look = 0, blink = false, lift = 60, prop = null, tilt = 0, headTilt = 0, wave,
     light = DEF_LIGHT, facing = 0, seed = 1, reach, point, hands, back = false, crouch = 0, air = 0, wiggle = 0, talk = 0 } = opts;
@@ -1932,6 +1991,17 @@ export const bodyFront = (p: Pen, o: Outfit, opts: FrontOpts): void => {
     const nk = blobPts(300 + 2 * u * facing, chin + 0.02 * HH, { a: 0.5 * W * CAST_HEAD_K * 0.5, b: 0.07 * HH, nTop: 2.4, nBot: 2.2, egg: 0, asym: 0, rot: 0, noise: 0.008, seed: seed + 23 });
     p.poly(nk, shade(o.jacket, 1.08), ow * 0.85);
     p.clip(nk, () => { for (let i = -6; i <= 6; i++) { const x = 300 + i * 0.045 * W; p.stroke([[x, chin - 0.06 * HH], [x + 1.5 * u, chin + 0.1 * HH]], 1.6 * u, shade(o.jacket, 0.7)); } });
+  }
+  if (o.knitScarf && mode !== "fall") {                           // Little Explorer: chunky braided-knit scarf, one swinging tail (screen left)
+    const sc = o.knitScarf, dk = shade(sc, 0.66), hi = mix(sc, "#fff0c0", 0.35), wg = wiggle * 11 * u, fx = 300 + 2 * u * facing;
+    /** a row of V stitches along a path */
+    const knit = (a: P2, b: P2, n: number, w: number) => { const dx = (b[0] - a[0]) / n, dy = (b[1] - a[1]) / n, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+      for (let i = 0; i < n; i++) { const m: P2 = [a[0] + dx * (i + 0.75), a[1] + dy * (i + 0.75)]; for (const s of [-1, 1]) { const o0: P2 = [m[0] - dx * 0.62 + nx * s * w, m[1] - dy * 0.62 + ny * s * w]; p.stroke([o0, m], 3.5 * u, dk); p.stroke([[o0[0] - dx * 0.08, o0[1] - dy * 0.08], [m[0] - dx * 0.16, m[1] - dy * 0.16]], 1.9 * u, hi); } } };
+    const s0 = back ? 1 : -1, tx = fx + s0 * 0.24 * W, y0 = chin + 0.05 * HH, y1 = chin + 0.56 * HH, tl: P2[] = [[tx - 11 * u, y0], [tx + 11 * u, y0], [tx + 12.5 * u + wg, y1], [tx - 11.5 * u + wg, y1 + 2 * u]];
+    for (let i = 0; i < 5; i++) { const x = tx - 8.5 * u + i * 4.6 * u + wg; p.stroke([[x, y1], [x + wg * 0.12, y1 + 8 * u]], 4.6 * u, INK); p.stroke([[x, y1], [x + wg * 0.12, y1 + 7.6 * u]], 2.5 * u, sc); }
+    p.poly(tl, sc, ow * 0.85); p.clip(tl, () => { for (const k of [-5.6, 5.6]) knit([tx + k * u, y0], [tx + k * u + wg, y1], 8, 4 * u); });
+    for (const [dy, a, b] of [[0.1, 0.62, 0.075], [0.0, 0.7, 0.082]]) { const roll = blobPts(fx, chin + dy * HH, { a: 0.5 * W * CAST_HEAD_K * a, b: b * HH, nTop: 2.4, nBot: 2.3, egg: 0, asym: 0.02, rot: 0, noise: 0.012, seed: seed + 31 });
+      p.shadedFill(roll, sc, mul(sc, SH_CLOTH), light, 0.3 * W, 0.4); p.clip(roll, () => knit([fx - 0.38 * W, chin + (dy + 0.012) * HH], [fx + 0.38 * W, chin + (dy + 0.012) * HH], 13, 0.055 * HH)); p.poly(roll, null, ow * 0.85); }
   }
   if (o.scarf && mode !== "fall") {                               // knitted scarf: neck wrap + one tail down the chest
     const sc = o.scarf, s2 = o.scarf2 ?? shade(sc, 0.75), sx = 300 + (back ? -1 : 1) * 0.15 * W * CAST_HEAD_K + 3 * u * facing, wg = wiggle * 5 * u;
