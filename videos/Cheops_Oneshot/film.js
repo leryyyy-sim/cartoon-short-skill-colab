@@ -289,7 +289,7 @@ F.life('#groundF', { from: tEnd - .1 }); gsap.set('#groundF', { y: 2600 }); F.tl
 art('sunF', G.x + (SUN.rx * Math.cos(SUN.a) - 105) / zE, GE + (SUN.ry * Math.sin(SUN.a) - 105) / zE, 210 / zE, 210 / zE, `<circle cx="${105 / zE}" cy="${105 / zE}" r="${105 / zE}" fill="${C.sun}"/>`); W0.insertBefore(document.getElementById('sunF'), document.getElementById('hero'));
 F.life('#sunF', { from: tEnd + .2 }); F.pop('#sunF', tEnd + .2, { from: 0, y: 0, dur: .5 });
 word('t14', 'ВОТ ЭТО', G.x, GE - (GA - 360) / zE, 160 / zE, C.ink);
-F.life('#t14', { from: tThis }); F.punch('#t14', tThis, { scale: 1.12 }); F.wobble('#hero', W(15, 'это'), { rot: 1.5, amp: .07, f: 2.4 });
+F.life('#t14', { from: tThis }); F.punch('#t14', tThis, { scale: 1.12 }); F.wobble('#hero', W(15, 'это'), { rot: 0, amp: .05, f: 2.4 });
 
 // ── camera ─────────────────────────────────────────────────────────────
 const HOME = { x: 540, y: 960, zoom: 1 }, ONE = quad(G, 0, 5 / 9, 6 / 9, 13 / ROWS, 14 / ROWS), oneX = (ONE[0][0] + ONE[2][0]) / 2, oneY = (ONE[0][1] + ONE[2][1]) / 2;
