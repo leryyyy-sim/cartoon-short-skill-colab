@@ -30,7 +30,7 @@ if __name__=='__main__':
   wts,src,dst,vf=sys.argv[1:5]
   W,H=map(int,subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','csv=p=0',src],capture_output=True,text=True).stdout.strip().split(','))
   m,_=build(wts,H,W); n=m.get_property('OPTIMAL_NUMBER_OF_INFER_REQUESTS'); q=ov.AsyncInferQueue(m,n)
-  rd=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-vf','scale=in_color_matrix=bt709','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
+  rd=subprocess.Popen(['ffmpeg','-v','error','-i',src,'-vf','scale=in_color_matrix=bt709','-fps_mode','passthrough','-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
   wr=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W*4}x{H*4}','-r','30','-i','-','-vf',vf+',scale=out_color_matrix=bt709,setsar=1,format=yuv420p','-crf','12','-preset','veryfast','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',dst],stdin=subprocess.PIPE)
   out={}; cv=threading.Condition()
   def done(r,i):
