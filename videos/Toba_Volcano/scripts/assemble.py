@@ -9,7 +9,7 @@ script=open('voice_text.txt').read().split(); script=[w for w in script if w!='�
 # the recogniser writes numbers as digits ("74" = two words); everything else is one to one
 toks=[x for x in W if re.search(r'\w',x['w'])]; al=[]; i=0
 for x in toks:
-  k=2 if x['w']=='74' else 1; st=(x['b']-x['a'])/k
+  k=2 if x['w']=='74' or 'вулкантоб' in x['w'] else 1; st=(x['b']-x['a'])/k
   for j in range(k): al.append((script[i],round(x['a']+j*st,2),round(x['a']+(j+1)*st,2))); i+=1
 assert i==len(script),(i,len(script))
 first=lambda w,n=0:[a for q,a,_ in al if q==w][n]
@@ -17,28 +17,32 @@ END=al[-5][1]                    # "И всё это было правдой."
 TALK=2.85                        # second of clip 08 where he starts to speak
 b=[0,first('Семьдесят')-.45,first('Это')-.12,first('Солнце')-.12,first('По')-.12,first('Но')-.12,first('Так')-.12,END-1.45,total]
 X=.5; soft={0,6}                 # dissolves into the dream and out of it
-TRIM={'01':(0,5.04),'03a':(0,3.6),'06a':(0,4.25)}
+TRIM={'03a':(0,3.6),'06a':(0,4.25)}
 FPS=30
 jobs=[]
 for s in range(8):
   a,e=b[s],b[s+1]; n=f'{s+1:02d}'; L=e-a+(X if s in soft else 0)
-  fs=[n] if s in(0,7) else [n+'a',n+'b']
+  fs=['01a','01b','01c'] if s==0 else [n] if s==7 else [n+'a',n+'b']
   jobs.append((n,fs,round(L*FPS)))
-TRIM['08']=(TALK-(END-b[7]),5.04)
+R8=max(1,(b[8]-END)/(5.02-TALK))                   # the last clip is slowed so that it moves until the very end
+TRIM['08']=(TALK-(END-b[7])/R8,5.04)
 def dur(p): return float(subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','format=duration','-of','csv=p=0',p],capture_output=True,text=True).stdout)
 # "Небо потемнело": the light goes down at the end of scene 3
 DARK=",eq=eval=frame:gamma='1-0.36*clip((t-3.2)/1.7,0,1)':saturation='1-0.4*clip((t-3.2)/1.7,0,1)'"
-# scene 1 plays a little faster so that he is seen asleep; the picture closes in on his face before the dream
-RATE={'01':.93,'08':1}
-ZOOM=",scale=2160:3840,zoompan=z='1+0.72*pow(clip((on-108)/30,0,1),2)*(3-2*clip((on-108)/30,0,1))':x='(iw-iw/zoom)*0.05':y='(ih-ih/zoom)*0.3':d=1:s=1080x1920:fps=30"
+# a slow push-in while he falls asleep
+RATE={'08':R8}
+VIS=21                           # frames of the dissolve in which the volcano appears in the campfire
+OPEN=[159,168]                    # frames of clips 01a and 01b; 01c takes the rest
+ZOOM=",scale=2160:3840,zoompan=z='1+0.2*pow(clip((on-80)/100,0,1),2)*(3-2*clip((on-80)/100,0,1))':x='(iw-iw/zoom)*0.45':y='(ih-ih/zoom)*0.4':d=1:s=1080x1920:fps=30"
 def part(q):
   name,m=q; p=f'{C}/{name}.mp4'; i0,i1=TRIM.get(name,(0,dur(p))); L=i1-i0; r=RATE.get(name,m/FPS/L)
   mi=f'minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none' if os.environ.get('SMOOTH','1')=='1' else f'fps={FPS}'
-  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5{DARK if name=="03b" else ZOOM if name=="01" else ""},setsar=1,format=yuv420p'
+  vf=f'trim={i0:.3f}:{i1:.3f},setpts={r:.5f}*(PTS-STARTPTS),{mi},tpad=stop_mode=clone:stop_duration=2,trim=end_frame={m},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,unsharp=5:5:0.5{DARK if name=="03b" else ZOOM if name=="01c" else ""},setsar=1,format=yuv420p'
   subprocess.run(['ffmpeg','-v','error','-y','-i',p,'-vf',vf,'-an','-frames:v',str(m),'-crf','13','-preset','fast',f'{T}/{name}.tmp.mp4'],check=True); os.replace(f'{T}/{name}.tmp.mp4',f'{T}/{name}.mp4')
   return f'{name} x{r:.2f}'
 parts=[]
 for n,fs,N in jobs:
+  if fs[0]=='01a': parts+=[('01a',OPEN[0]),('01b',OPEN[1]),('01c',N-sum(OPEN)+VIS)]; continue
   left=N
   for k,q in enumerate(fs):
     if len(fs)==2 and k==0:
@@ -52,8 +56,10 @@ todo=[q for q in todo if os.environ.get('FORCE') or not os.path.exists(f'{T}/{q[
 with ThreadPoolExecutor(4) as ex: print(*ex.map(part,todo),flush=True)
 if only: raise SystemExit
 # join the clips of a scene
+subprocess.run(['ffmpeg','-v','error','-y','-i',f'{T}/01a.mp4','-i',f'{T}/01b.mp4','-i',f'{T}/01c.mp4','-filter_complex',
+  f'[0:v][1:v]concat=n=2:v=1,fps=30,settb=AVTB[p];[2:v]settb=AVTB[q];[p][q]xfade=transition=fade:duration={VIS/FPS}:offset={(sum(OPEN)-VIS)/FPS:.4f},format=yuv420p[v]','-map','[v]','-crf','13','-preset','fast',f'{T}/01.mp4'],check=True)
 for n,fs,N in jobs:
-  if fs!=[n]:
+  if len(fs)==2:
     open(f'{T}/{n}.txt','w').write(''.join(f"file '{q}.mp4'\n" for q in fs))
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'{T}/{n}.txt','-c','copy',f'{T}/{n}.mp4'],check=True)
 # subtitles: up to three words, never across a pause or a sentence end

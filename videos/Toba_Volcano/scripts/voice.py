@@ -1,8 +1,8 @@
-# audio/voice2.mp3 -> audio/voice_cut.wav + audio/words.json. Only the pauses are shortened (and speech is played TEMPO faster).
+# audio/voice3.mp3 -> audio/voice_cut.wav + audio/words.json. Only the pauses are shortened (and speech is played TEMPO faster).
 # Usage: voice.py <recognised words json>
 import json,re,subprocess,sys
-SRC='audio/voice2.mp3'; KEEP=.23; LEAD=.12; TAIL=.75; TEMPO=1.08
-GAP={5.02:.95, 78.84:1.45}  # source time of a word -> pause before it: he falls asleep; he wakes up
+SRC='audio/voice3.mp3'; KEEP=.23; LEAD=.12; TAIL=.75; TEMPO=1.08
+GAP={13.78:.4, 18.32:1.0, 93.46:1.45}  # source time of a word -> pause before it: he falls asleep; he wakes up
 raw=json.load(open(sys.argv[1])); raw=raw if isinstance(raw,list) else raw['words']
 dur=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',SRC],capture_output=True,text=True).stdout)
 log=subprocess.run(['ffmpeg','-hide_banner','-nostats','-i',SRC,'-af','silencedetect=n=-42dB:d=0.27','-f','null','-'],capture_output=True,text=True).stderr
